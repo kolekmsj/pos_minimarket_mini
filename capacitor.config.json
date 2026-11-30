@@ -1,6 +1,1 @@
-{
-  "appId": "id.minimarket.pos",
-  "appName": "MiniMart POS",
-  "webDir": "www",
-  "bundledWebRuntime": false
-}
+{"appId":"id.minimart.pos","appName":"MiniMart POS","webDir":"www","bundledWebRuntime":false}
