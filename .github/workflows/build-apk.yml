@@ -18,8 +18,16 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm install
+      - run: npm run build
       - run: npx cap add android
       - run: npx cap sync android
+      - name: Add CAMERA permission to AndroidManifest.xml
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "android.permission.CAMERA" "$MANIFEST"; then
+            sed -i '/<manifest[^>]*>/a \    <uses-permission android:name="android.permission.CAMERA" />' "$MANIFEST"
+          fi
+          grep "android.permission.CAMERA" "$MANIFEST"
       - run: cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
