@@ -1,0 +1,6 @@
+{
+  "appId": "id.minimarket.pos",
+  "appName": "MiniMart POS",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
