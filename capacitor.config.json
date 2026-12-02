@@ -1,6 +1,6 @@
 {
-  "appId": "id.minimart.pos",
-  "appName": "MiniMart POS",
+  "appId": "id.kasirku.minimart",
+  "appName": "KasirKu MiniMart",
   "webDir": "www",
   "bundledWebRuntime": false
 }

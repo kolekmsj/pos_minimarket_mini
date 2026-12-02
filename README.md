@@ -1,27 +1,35 @@
-# MiniMart POS (paket tahap 1–5)
+# KasirKu MiniMart
 
-Proyek POS offline-first untuk minimarket. UI berbasis HTML/CSS/JS dan dapat dibungkus menjadi APK Android dengan Capacitor melalui GitHub Actions.
+Aplikasi kasir minimarket offline-first berbasis HTML/CSS/JS dan Capacitor Android.
 
-## Fitur yang ada dalam paket
-- **Tahap 1 — Kasir:** pencarian/scan barcode (scanner USB/Bluetooth yang bertindak sebagai keyboard), keranjang, qty, diskon persentase, metode pembayaran, uang diterima/kembalian, print dialog struk.
-- **Tahap 2 — Inventori:** CRUD produk, barcode, kategori, harga modal/jual, stok dan batas minimum, CSV produk, catatan stok masuk dan supplier.
-- **Tahap 3 — Laporan:** transaksi, omzet harian dan keseluruhan, estimasi laba kotor, stok rendah, export CSV.
-- **Tahap 4 — Pengguna:** profil kasir/admin lokal dan PIN sederhana. Ini hanya kontrol lokal; bukan keamanan server. Jangan gunakan untuk mengamankan data sensitif.
-- **Tahap 5 — Backup dan persiapan online:** export/import JSON, konfigurasi Firebase dapat disimpan, namun sinkronisasi cloud belum diaktifkan. Online multi-device memerlukan implementasi backend dan rules serta pengujian terpisah.
+## Fitur
+- Kasir POS, barcode, keranjang, diskon, pembayaran, kembalian.
+- Inventori, kategori, stok masuk, dan foto produk.
+- Laporan harian/mingguan/bulanan, riwayat transaksi, ekspor CSV/JSON.
+- Cetak nota melalui dialog cetak dan printer thermal Bluetooth Classic (SPP/RFCOMM).
+- Ikon aplikasi dan nama APK: **KasirKu MiniMart**.
 
-## Upload ke GitHub
-1. Extract ZIP.
-2. Upload semua isi folder proyek ke repository GitHub, termasuk `.github/workflows/build-apk.yml`.
-3. Repository menggunakan branch `main` (atau `master`).
-4. Tab Actions → Build MiniMart Android APK. Jika push ke branch main/master, workflow berjalan otomatis.
-5. Setelah sukses, buka run → Artifacts → download `MiniMart-POS-debug-APK`, extract ZIP artifact, install APK di perangkat Android.
+## Build APK melalui GitHub dari HP
+1. Ekstrak ZIP ini.
+2. Upload seluruh isi folder proyek ke repository GitHub (branch `main`).
+3. Buka tab **Actions**.
+4. Pilih workflow **Build KasirKu MiniMart APK**, lalu tekan **Run workflow** (atau tunggu build otomatis setelah upload).
+5. Setelah hijau/sukses, buka hasil workflow dan unduh artifact **KasirKu-MiniMart-APK**.
+6. Ekstrak ZIP artifact, lalu instal APK di Android.
 
-## Penggunaan awal
-- Produk sampel tersedia untuk demo; edit/hapus dan tambahkan data asli.
-- PIN admin sampel: `1234` (demo). Ganti / jangan gunakan PIN ini untuk operasional nyata.
-- Simpan backup JSON secara berkala. Local storage tidak setara database server dan dapat terhapus saat data aplikasi dibersihkan.
-- Scanner barcode keyboard-wedge dapat digunakan pada kolom barcode dengan Enter di akhir scan.
-- Cetak struk memakai print dialog browser/WebView. Uji kompatibilitas printer dan Android yang digunakan.
+## Pairing printer Bluetooth
+1. Nyalakan printer thermal dan Bluetooth HP.
+2. Buka Pengaturan Android → Bluetooth → Pair perangkat printer. PIN bawaan printer sering `0000` atau `1234`, ikuti label/manual printer.
+3. Buka KasirKu → **Bluetooth Printer** → **Cari Perangkat Pairing**.
+4. Pilih nama printer → **Hubungkan Printer**.
+5. Setelah transaksi tersimpan, buka **Bluetooth Printer** → **Cetak Nota Terakhir via Bluetooth**.
 
-## Catatan operasional & keamanan
-Paket ini adalah baseline yang dapat diuji, belum merupakan sistem produksi terverifikasi. Uji transaksi, pemulihan backup, stok, printer, keamanan, dan APK pada perangkat sebelum digunakan untuk transaksi nyata. PIN/role disimpan di perangkat dan tidak memberikan keamanan kuat. Laba adalah estimasi berdasarkan harga modal yang tercatat, bukan sistem akuntansi. Cloud sync, login server, QRIS dinamis, integrasi printer ESC/POS, audit trail, serta multi-terminal belum diimplementasikan.
+Implementasi ini memakai Bluetooth Classic SPP/RFCOMM. Printer thermal 58mm/80mm yang menyediakan mode Bluetooth Classic biasanya cocok. Printer BLE-only, Wi-Fi, USB, atau printer dengan protokol khusus mungkin tidak cocok. Uji model printer yang sebenarnya sebelum dipakai operasional. Beberapa printer membutuhkan pengaturan lebar kertas/kode karakter khusus.
+
+## Foto produk
+Pada menu **Stok & Input Barang**, pilih foto dari kamera/galeri di kolom **Foto Produk** sebelum menyimpan barang. Foto dikecilkan otomatis agar penyimpanan perangkat tidak cepat penuh. LocalStorage tetap memiliki batas ruang; gunakan foto seperlunya.
+
+## Catatan
+- Data tersimpan lokal pada perangkat/browser. Export backup JSON secara berkala.
+- PIN admin demo awal `1234`; segera ganti sebelum penggunaan.
+- Lakukan pengujian transaksi, stok, backup, printer, dan hasil APK pada perangkat sebelum operasional nyata.
