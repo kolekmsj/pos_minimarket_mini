@@ -46,15 +46,24 @@ jobs:
             <foreground android:drawable="@mipmap/ic_launcher_foreground" />
           </adaptive-icon>
           EOF
-          cat > android/app/src/main/res/values/minimart_icon_color.xml <<'EOF'
-          <resources><color name="ic_launcher_background">#111827</color></resources>
+          cat > android/app/src/main/res/values/ic_launcher_background.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+            <color name="ic_launcher_background">#111827</color>
+          </resources>
           EOF
       - name: Add Camera & Bluetooth permissions to AndroidManifest.xml
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
-          for PERM in             "android.permission.CAMERA"             "android.permission.BLUETOOTH"             "android.permission.BLUETOOTH_ADMIN"             "android.permission.BLUETOOTH_CONNECT"             "android.permission.BLUETOOTH_SCAN"             "android.permission.ACCESS_FINE_LOCATION"; do
+          for PERM in \
+            "android.permission.CAMERA" \
+            "android.permission.BLUETOOTH" \
+            "android.permission.BLUETOOTH_ADMIN" \
+            "android.permission.BLUETOOTH_CONNECT" \
+            "android.permission.BLUETOOTH_SCAN" \
+            "android.permission.ACCESS_FINE_LOCATION"; do
             if ! grep -q "$PERM" "$MANIFEST"; then
-              sed -i "/<manifest[^>]*>/a \    <uses-permission android:name="$PERM" />" "$MANIFEST"
+              sed -i "/<manifest[^>]*>/a \\    <uses-permission android:name=\"$PERM\" />" "$MANIFEST"
             fi
           done
           grep "uses-permission" "$MANIFEST"
