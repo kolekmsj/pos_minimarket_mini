@@ -1,10 +1,13 @@
-name: Build MiniMart POS Android APK
+name: Build KasirKu MiniMart APK
+
 on:
   workflow_dispatch:
   push:
     branches: [main, master]
+
 permissions:
-  contents: write
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,73 +15,159 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: 20
       - uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '17'
-      - name: Install dependencies
-        run: |
-          npm install
-          python3 -m pip install Pillow
+          distribution: temurin
+          java-version: 17
+      - run: npm install
       - run: npm run build
-      - name: Add & Sync Capacitor Android
-        run: |
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
-          npx cap sync android
-      - name: Generate Custom App Icons & Sync App Name
-        run: |
-          python3 scripts/generate-icons.py
-          python3 scripts/sync-branding.py
-          for pair in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
-            density=${pair%%:*}; size=${pair##*:}
-            mkdir -p android/app/src/main/res/mipmap-${density}
-            cp assets/icons/minimart-${size}.png android/app/src/main/res/mipmap-${density}/ic_launcher.png
-            cp assets/icons/minimart-${size}.png android/app/src/main/res/mipmap-${density}/ic_launcher_round.png
-            cp assets/icons/minimart-${size}.png android/app/src/main/res/mipmap-${density}/ic_launcher_foreground.png
-          done
-          mkdir -p android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/values
-          cat > android/app/src/main/res/values/minimart_launcher_colors.xml <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <resources>
-            <color name="minimart_launcher_bg">#111827</color>
-          </resources>
-          EOF
-          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-            <background android:drawable="@color/minimart_launcher_bg" />
-            <foreground android:drawable="@mipmap/ic_launcher_foreground" />
-          </adaptive-icon>
-          EOF
-      - name: Add Camera & Bluetooth permissions to AndroidManifest.xml
+      - run: npx cap add android
+      - run: npx cap sync android
+      - name: Add Bluetooth permissions and native printer bridge
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
-          for PERM in \
-            "android.permission.CAMERA" \
-            "android.permission.BLUETOOTH" \
-            "android.permission.BLUETOOTH_ADMIN" \
-            "android.permission.BLUETOOTH_CONNECT" \
-            "android.permission.BLUETOOTH_SCAN" \
-            "android.permission.ACCESS_FINE_LOCATION"; do
-            if ! grep -q "$PERM" "$MANIFEST"; then
-              sed -i "/<manifest[^>]*>/a \\    <uses-permission android:name=\"$PERM\" />" "$MANIFEST"
-            fi
+          sed -i '/<manifest[^>]*>/a \    <uses-permission android:name="android.permission.BLUETOOTH" />\n    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />\n    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />\n    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />\n    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />' "$MANIFEST"
+          mkdir -p android/app/src/main/java/id/kasirku/minimart
+          cat > android/app/src/main/java/id/kasirku/minimart/BluetoothClassicPlugin.java <<'JAVA'
+          package id.kasirku.minimart;
+
+          import android.Manifest;
+          import android.bluetooth.BluetoothAdapter;
+          import android.bluetooth.BluetoothDevice;
+          import android.bluetooth.BluetoothSocket;
+          import android.content.Intent;
+          import android.provider.Settings;
+          import android.os.Build;
+          import com.getcapacitor.*;
+          import com.getcapacitor.annotation.*;
+          import org.json.*;
+          import java.io.OutputStream;
+          import java.util.UUID;
+          import java.util.Set;
+          import java.util.concurrent.ExecutorService;
+          import java.util.concurrent.Executors;
+
+          @CapacitorPlugin(
+            name = "BluetoothClassic",
+            permissions = {
+              @Permission(alias = "bluetoothConnect", strings = { Manifest.permission.BLUETOOTH_CONNECT })
+            }
+          )
+          public class BluetoothClassicPlugin extends Plugin {
+            private BluetoothSocket socket;
+            private final ExecutorService executor = Executors.newSingleThreadExecutor();
+            private BluetoothAdapter adapter() { return BluetoothAdapter.getDefaultAdapter(); }
+
+            @PluginMethod
+            public void pairedDevices(PluginCall call) {
+              if (Build.VERSION.SDK_INT >= 31 && !getPermissionState("bluetoothConnect").equals(PermissionState.GRANTED)) {
+                requestPermissionForAlias("bluetoothConnect", call, "pairedDevicesPerms");
+                return;
+              }
+              listDevices(call);
+            }
+            @PermissionCallback
+            private void pairedDevicesPerms(PluginCall call) { listDevices(call); }
+            private void listDevices(PluginCall call) {
+              try {
+                BluetoothAdapter a = adapter();
+                if (a == null) { call.reject("HP tidak memiliki Bluetooth"); return; }
+                if (!a.isEnabled()) { call.reject("Aktifkan Bluetooth HP terlebih dahulu"); return; }
+                JSArray arr = new JSArray();
+                Set<BluetoothDevice> devices = a.getBondedDevices();
+                for (BluetoothDevice d : devices) {
+                  JSObject item = new JSObject();
+                  item.put("name", d.getName() == null ? "Printer Bluetooth" : d.getName());
+                  item.put("address", d.getAddress());
+                  arr.put(item);
+                }
+                JSObject result = new JSObject(); result.put("devices", arr); call.resolve(result);
+              } catch (Exception e) { call.reject("Gagal membaca perangkat: " + e.getMessage()); }
+            }
+            @PluginMethod
+            public void connect(PluginCall call) {
+              String address = call.getString("address");
+              if (address == null || address.isEmpty()) { call.reject("Alamat printer kosong"); return; }
+              if (Build.VERSION.SDK_INT >= 31 && !getPermissionState("bluetoothConnect").equals(PermissionState.GRANTED)) {
+                requestPermissionForAlias("bluetoothConnect", call, "connectPerms");
+                return;
+              }
+              connectDevice(call, address);
+            }
+            @PermissionCallback
+            private void connectPerms(PluginCall call) { connectDevice(call, call.getString("address")); }
+            private void connectDevice(PluginCall call, String address) {
+              executor.execute(() -> {
+                try {
+                  BluetoothDevice device = adapter().getRemoteDevice(address);
+                  if (socket != null) { try { socket.close(); } catch (Exception ignored) {} }
+                  socket = device.createRfcommSocketToServiceRecord(UUID.fromString("00001101-0000-1000-8000-00805F9B34FB"));
+                  socket.connect();
+                  JSObject result = new JSObject(); result.put("connected", true); call.resolve(result);
+                } catch (Exception e) { socket = null; call.reject("Koneksi printer gagal: " + e.getMessage()); }
+              });
+            }
+            @PluginMethod
+            public void disconnect(PluginCall call) {
+              try { if (socket != null) socket.close(); socket = null; call.resolve(); }
+              catch (Exception e) { call.reject(e.getMessage()); }
+            }
+            @PluginMethod
+            public void print(PluginCall call) {
+              String text = call.getString("text", "");
+              executor.execute(() -> {
+                try {
+                  if (socket == null || !socket.isConnected()) { call.reject("Printer belum terhubung"); return; }
+                  OutputStream out = socket.getOutputStream();
+                  out.write(new byte[] { 0x1B, 0x40 });
+                  out.write(text.getBytes("UTF-8"));
+                  out.write(new byte[] { 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x00 });
+                  out.flush(); call.resolve();
+                } catch (Exception e) { call.reject("Gagal mengirim nota: " + e.getMessage()); }
+              });
+            }
+            @PluginMethod
+            public void openSettings(PluginCall call) {
+              try { getActivity().startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); call.resolve(); }
+              catch (Exception e) { call.reject(e.getMessage()); }
+            }
+          }
+          JAVA
+          cat > android/app/src/main/java/id/kasirku/minimart/MainActivity.java <<'JAVA'
+          package id.kasirku.minimart;
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity {
+            @Override
+            public void onCreate(Bundle savedInstanceState) {
+              registerPlugin(BluetoothClassicPlugin.class);
+              super.onCreate(savedInstanceState);
+            }
+          }
+          JAVA
+          python3 -m pip install Pillow
+          python3 scripts/generate-icons.py
+          for pair in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
+            density=${pair%%:*}; size=${pair##*:}
+            mkdir -p "android/app/src/main/res/mipmap-${density}"
+            cp "assets/icons/kasirku-${size}.png" "android/app/src/main/res/mipmap-${density}/ic_launcher.png"
+            cp "assets/icons/kasirku-${size}.png" "android/app/src/main/res/mipmap-${density}/ic_launcher_round.png"
           done
-          grep "uses-permission" "$MANIFEST"
-      - name: Build Debug APK
+          mkdir -p android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/values
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@color/ic_launcher_background" />
+            <foreground android:drawable="@mipmap/ic_launcher" />
+          </adaptive-icon>
+          EOF
+          echo '<resources><color name="ic_launcher_background">#0C7C5B</color></resources>' > android/app/src/main/res/values/kasirku_icon_color.xml
+      - name: Build APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-      - name: Rename APK to Match App Title
-        run: |
-          OUT_APK="${APK_FILENAME:-MiniMart-POS.apk}"
-          cp android/app/build/outputs/apk/debug/app-debug.apk "$OUT_APK"
-          echo "FINAL_APK=$OUT_APK" >> "$GITHUB_ENV"
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
         with:
-          name: MiniMart-POS-APK
-          path: ${{ env.FINAL_APK }}
+          name: KasirKu-MiniMart-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
