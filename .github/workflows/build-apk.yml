@@ -17,6 +17,7 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+          cache: 'gradle'
       - name: Install dependencies
         run: |
           npm install
@@ -40,17 +41,17 @@ jobs:
             cp assets/icons/minimart-${size}.png android/app/src/main/res/mipmap-${density}/ic_launcher_foreground.png
           done
           mkdir -p android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/values
-          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-            <background android:drawable="@color/ic_launcher_background" />
-            <foreground android:drawable="@mipmap/ic_launcher_foreground" />
-          </adaptive-icon>
-          EOF
-          cat > android/app/src/main/res/values/ic_launcher_background.xml <<'EOF'
+          cat > android/app/src/main/res/values/minimart_launcher_colors.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
-            <color name="ic_launcher_background">#111827</color>
+            <color name="minimart_launcher_bg">#111827</color>
           </resources>
+          EOF
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@color/minimart_launcher_bg" />
+            <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+          </adaptive-icon>
           EOF
       - name: Add Camera & Bluetooth permissions to AndroidManifest.xml
         run: |
@@ -71,7 +72,7 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
       - name: Rename APK to Match App Title
         run: |
           OUT_APK="${APK_FILENAME:-MiniMart-POS.apk}"
