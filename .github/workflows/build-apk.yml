@@ -187,8 +187,7 @@ jobs:
             <foreground android:drawable="@mipmap/ic_launcher" />
           </adaptive-icon>
           EOF
-          echo '<resources><color name="ic_launcher_background">#0C7C5B</color></resources>' > android/app/src/main/res/values/kasirku_icon_color.xml
-
+          
       - name: Configure Maven mirrors to avoid HTTP 429
         shell: bash
         run: |
