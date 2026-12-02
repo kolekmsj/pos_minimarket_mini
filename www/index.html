@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Minimarket POS</title>
+  <title>MiniMart POS</title>
   <style>
     :root {
       --bg-app: #0f172a;
@@ -69,6 +69,7 @@
     }
     .btn-top:hover { background: #374151; }
     .btn-top.active { background: var(--accent-amber); color: #111827; border-color: var(--accent-amber); }
+    .btn-top.bt-ready { border-color: #22c55e; color: #86efac; }
 
     /* 3-Column POS Workspace */
     .pos-grid {
@@ -148,33 +149,54 @@
       overflow-y: auto;
       padding: 10px;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+      gap: 9px;
       align-content: start;
     }
     .prod-card {
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px;
+      border-radius: 10px;
+      padding: 7px;
       background: #fff;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      transition: transform 0.1s ease, border-color 0.15s ease;
     }
     .prod-card:active { transform: scale(0.98); }
     .prod-card:hover { border-color: var(--accent-amber); }
-    .prod-thumb {
+    .prod-thumb-wrap {
+      position: relative;
       width: 100%;
-      height: 64px;
-      object-fit: cover;
-      border-radius: 6px;
+      height: 78px;
+      border-radius: 8px;
+      overflow: hidden;
       background: var(--bg-muted);
       margin-bottom: 6px;
+      border: 1px solid #e2e8f0;
     }
-    .prod-name { font-size: 12px; font-weight: 600; line-height: 1.25; margin-bottom: 2px; }
+    .prod-thumb {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .prod-cat-tag {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: rgba(15, 23, 42, 0.72);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+    }
+    .prod-name { font-size: 12px; font-weight: 700; line-height: 1.25; margin-bottom: 2px; color: var(--text-main); }
     .prod-code { font-size: 10px; color: var(--text-muted); font-family: monospace; }
-    .prod-price { font-size: 12px; font-weight: 700; color: var(--accent-red); margin-top: 2px; }
+    .prod-price { font-size: 12.5px; font-weight: 800; color: var(--accent-red); margin-top: 2px; }
     .prod-stock { font-size: 10px; color: var(--text-muted); }
 
     .left-footer {
@@ -441,6 +463,10 @@
       background: var(--accent-red); color: #fff; border: none;
       padding: 9px 14px; border-radius: 8px; font-weight: 700; cursor: pointer;
     }
+    .btn-blue {
+      background: var(--accent-blue); color: #fff; border: none;
+      padding: 9px 14px; border-radius: 8px; font-weight: 700; cursor: pointer;
+    }
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -467,6 +493,36 @@
     }
     .period-btn.active { background: var(--accent-red); color: #fff; border-color: var(--accent-red); }
 
+    .bt-status-banner {
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      margin-bottom: 12px;
+    }
+    .bt-status-banner.connected {
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+      color: #065f46;
+    }
+
+    .img-upload-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+    .img-preview-thumb {
+      width: 54px;
+      height: 54px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: var(--bg-muted);
+    }
+
     .toast {
       position: fixed;
       bottom: 16px;
@@ -489,6 +545,7 @@
       .pay-layout { grid-template-columns: 1fr; }
       .disc-grid { grid-template-columns: repeat(2, 1fr); }
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .form-grid { grid-template-columns: 1fr; }
     }
 
     @media print {
@@ -503,14 +560,15 @@
   <header class="topbar">
     <div class="brand">
       <span class="brand-badge">POS</span>
-      <span>MINIMARKET MINI</span>
-      <span style="font-size:11px; color:#94a3b8; font-weight:500;">Barcode &amp; Laporan Offline</span>
+      <span id="topStoreName">MINIMART POS</span>
+      <span id="topStoreSub" style="font-size:11px; color:#94a3b8; font-weight:500;">Barcode, Gambar Menu &amp; Print BT</span>
     </div>
     <div class="top-actions">
       <button class="btn-top active" id="tabPosBtn" onclick="switchView('pos')">Kasir (POS)</button>
       <button class="btn-top" id="tabStockBtn" onclick="switchView('stock')">Stok &amp; Input Barang</button>
       <button class="btn-top" id="tabReportBtn" onclick="switchView('report')">Laporan Penjualan</button>
       <button class="btn-top" id="tabHistoryBtn" onclick="switchView('history')">Riwayat Struk</button>
+      <button class="btn-top" id="tabBtBtn" onclick="openBluetoothModal()">🖨️ Printer BT</button>
     </div>
   </header>
 
@@ -535,7 +593,7 @@
         <div class="action-row">
           <button class="btn-action btn-danger" onclick="voidSelectedItem()">Void Item</button>
           <button class="btn-action" onclick="togglePriorityItem()">★ Priority</button>
-          <button class="btn-action" onclick="reprintLastReceipt()">Re-print</button>
+          <button class="btn-action" onclick="reprintLastReceipt()">🖨️ Re-print</button>
         </div>
         <div class="action-row">
           <button class="btn-action btn-amber" onclick="openPaymentModal()">Pelanggan</button>
@@ -585,11 +643,11 @@
     </section>
   </main>
 
-  <!-- STOCK MANAGEMENT VIEW (INPUT BARANG & BARCODE) -->
+  <!-- STOCK MANAGEMENT VIEW (INPUT BARANG, GAMBAR MENU & BARCODE) -->
   <section id="stockView" style="display:none; flex:1; overflow-y:auto; padding:12px;">
     <div class="col" style="padding:16px;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-        <h3 style="margin:0;">Input Barang &amp; Kelola Stok</h3>
+        <h3 style="margin:0;">Input Barang, Gambar Menu &amp; Kelola Stok</h3>
         <button type="button" class="btn-scan" style="padding:9px 14px;" onclick="openBarcodeScanner('stock')">📷 Scan Barcode Input Barang</button>
       </div>
 
@@ -613,17 +671,25 @@
           <input type="number" id="prodPriceInput" class="meta-input" required min="100" step="100" placeholder="18500" />
         </label>
         <label>Jumlah Stok Masuk
-          <input type="number" id="prodStockInput" class="meta-input" required min="1" value="10" />
+          <input type="number" id="prodStockInput" class="meta-input" required min="0" value="10" />
         </label>
-        <div style="display:flex; align-items:flex-end; gap:8px;">
-          <button type="submit" class="btn-primary">Simpan / Tambah Stok</button>
+        <label>Gambar Produk / Menu (Galeri / Kamera)
+          <div class="img-upload-box">
+            <img id="prodImgPreview" class="img-preview-thumb" src="" alt="Preview" style="display:none;" />
+            <input type="file" id="prodImageInput" accept="image/*" onchange="handleProductImageFile(event)" style="font-size:12px; max-width:210px;" />
+            <button type="button" class="btn-top" style="color:#111827; background:#f1f5f9;" onclick="clearProductImageDraft()">Hapus Foto</button>
+          </div>
+        </label>
+        <div style="grid-column:1/-1; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button type="submit" class="btn-primary">Simpan / Tambah Produk</button>
+          <button type="button" class="btn-top" style="color:#111827; background:#f1f5f9;" onclick="resetProductForm()">Reset Form</button>
           <button type="button" class="btn-top" style="color:#111827;" onclick="resetDefaultProducts()">Reset Data Contoh</button>
         </div>
       </form>
 
       <table>
         <thead>
-          <tr><th>Barcode</th><th>Nama</th><th>Kategori</th><th>Harga</th><th>Stok</th><th>Aksi</th></tr>
+          <tr><th>Foto</th><th>Barcode</th><th>Nama</th><th>Kategori</th><th>Harga</th><th>Stok</th><th>Aksi</th></tr>
         </thead>
         <tbody id="stockTableBody"></tbody>
       </table>
@@ -694,6 +760,56 @@
       </table>
     </div>
   </section>
+
+  <!-- MODAL: BLUETOOTH PRINTER PAIRING & STORE SETTINGS -->
+  <div class="modal-backdrop" id="btSettingsModal">
+    <div class="modal-card" style="max-width:540px;">
+      <div class="modal-header">
+        <h3 class="modal-title">🖨️ Pairing Printer Bluetooth &amp; Identitas Toko</h3>
+        <button class="btn-close" onclick="closeModal('btSettingsModal')">Tutup</button>
+      </div>
+
+      <div id="btStatusBanner" class="bt-status-banner">
+        Status Printer: Belum terhubung. Klik <strong>Scan &amp; Pair Bluetooth</strong> atau isi nama/MAC printer di bawah.
+      </div>
+
+      <div class="form-grid">
+        <label>Nama Toko / Judul Aplikasi
+          <input type="text" id="storeTitleInput" class="meta-input" placeholder="MiniMart POS" />
+        </label>
+        <label>Alamat / Subjudul Struk
+          <input type="text" id="storeAddressInput" class="meta-input" placeholder="Jl. Minimarket No. 1" />
+        </label>
+        <label>Nama Printer Bluetooth
+          <input type="text" id="btPrinterNameInput" class="meta-input" placeholder="Contoh: RPP02N / MPT-II / EP58" />
+        </label>
+        <label>Alamat MAC / ID Perangkat BT
+          <input type="text" id="btPrinterAddrInput" class="meta-input" placeholder="Contoh: DC:0D:30:XX:XX:XX" />
+        </label>
+        <label>Lebar Kertas Thermal
+          <select id="btPaperWidthInput" class="meta-input">
+            <option value="32">58 mm (32 karakter)</option>
+            <option value="48">80 mm (48 karakter)</option>
+          </select>
+        </label>
+        <label>Mode Cetak Saat Bayar
+          <select id="btPrintModeInput" class="meta-input">
+            <option value="bt_first">Prioritas Bluetooth ESC/POS (fallback dialog)</option>
+            <option value="bt_only">Khusus Printer Bluetooth ESC/POS</option>
+            <option value="dialog">Dialog Print Standar</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="btDiscoveredBox" style="font-size:12px; color:var(--text-muted); margin-bottom:10px;"></div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <button type="button" class="btn-blue" style="flex:1;" onclick="scanAndPairBluetooth()">🔍 Scan &amp; Pair Bluetooth</button>
+        <button type="button" class="btn-top" style="color:#111827; background:#f1f5f9; flex:1;" onclick="testPrintBluetooth()">🧾 Test Print Struk</button>
+      </div>
+      <button type="button" class="btn-ok" onclick="saveBluetoothAndStoreSettings()">Simpan Pengaturan</button>
+    </div>
+  </div>
 
   <!-- BARCODE SCANNER MODAL -->
   <div class="modal-backdrop" id="scannerModal">
@@ -777,7 +893,7 @@
             <span>Open Cashbox</span>
             <span>💵</span>
           </div>
-          <button type="button" class="btn-ok" style="margin-top:6px;" onclick="completeTransaction()">Selesaikan Pembayaran</button>
+          <button type="button" class="btn-ok" style="margin-top:6px;" onclick="completeTransaction()">Selesaikan &amp; Cetak Struk</button>
         </div>
       </div>
     </div>
@@ -790,7 +906,9 @@
     const STORAGE_KEYS = {
       products: 'pos_mini_products_v2',
       transactions: 'pos_mini_tx_v2',
-      held: 'pos_mini_held_v2'
+      held: 'pos_mini_held_v2',
+      btConfig: 'pos_mini_bt_cfg_v1',
+      storeMeta: 'pos_mini_store_meta_v1'
     };
 
     const CATEGORIES = ['Semua', 'Minuman', 'Sembako', 'Snack', 'Kebutuhan Rumah', 'Perawatan'];
@@ -803,24 +921,35 @@
     ];
 
     const DEFAULT_PRODUCTS = [
-      { id: 1, barcode: '8996001600269', name: 'Aqua Botol 600ml', cat: 'Minuman', price: 4000, stock: 60 },
-      { id: 2, barcode: '8992761136017', name: 'Teh Botol Sosro', cat: 'Minuman', price: 5000, stock: 45 },
-      { id: 3, barcode: '8998009010224', name: 'Kopi Susu Kaleng', cat: 'Minuman', price: 8500, stock: 30 },
-      { id: 4, barcode: '8991002101012', name: 'Beras Ramos 5kg', cat: 'Sembako', price: 72000, stock: 20 },
-      { id: 5, barcode: '8992772322010', name: 'Minyak Goreng 2L', cat: 'Sembako', price: 36000, stock: 35 },
-      { id: 6, barcode: '8991002101050', name: 'Gula Pasir 1kg', cat: 'Sembako', price: 17500, stock: 40 },
-      { id: 7, barcode: '8991002101098', name: 'Telur Ayam 1kg', cat: 'Sembako', price: 28000, stock: 25 },
-      { id: 8, barcode: '089686010947', name: 'Indomie Goreng', cat: 'Snack', price: 3500, stock: 120 },
-      { id: 9, barcode: '089686598100', name: 'Chitato Sapi Panggang', cat: 'Snack', price: 11500, stock: 32 },
-      { id: 10, barcode: '8999999036812', name: 'Sabun Cuci Piring', cat: 'Kebutuhan Rumah', price: 14000, stock: 28 },
-      { id: 11, barcode: '8993053211021', name: 'Tisu Wajah 250s', cat: 'Kebutuhan Rumah', price: 16000, stock: 22 },
-      { id: 12, barcode: '8999999528416', name: 'Sabun Mandi Cair', cat: 'Perawatan', price: 22000, stock: 18 }
+      { id: 1, barcode: '8996001600269', name: 'Aqua Botol 600ml', cat: 'Minuman', price: 4000, stock: 60, image: '' },
+      { id: 2, barcode: '8992761136017', name: 'Teh Botol Sosro', cat: 'Minuman', price: 5000, stock: 45, image: '' },
+      { id: 3, barcode: '8998009010224', name: 'Kopi Susu Kaleng', cat: 'Minuman', price: 8500, stock: 30, image: '' },
+      { id: 4, barcode: '8991002101012', name: 'Beras Ramos 5kg', cat: 'Sembako', price: 72000, stock: 20, image: '' },
+      { id: 5, barcode: '8992772322010', name: 'Minyak Goreng 2L', cat: 'Sembako', price: 36000, stock: 35, image: '' },
+      { id: 6, barcode: '8991002101050', name: 'Gula Pasir 1kg', cat: 'Sembako', price: 17500, stock: 40, image: '' },
+      { id: 7, barcode: '8991002101098', name: 'Telur Ayam 1kg', cat: 'Sembako', price: 28000, stock: 25, image: '' },
+      { id: 8, barcode: '089686010947', name: 'Indomie Goreng', cat: 'Snack', price: 3500, stock: 120, image: '' },
+      { id: 9, barcode: '089686598100', name: 'Chitato Sapi Panggang', cat: 'Snack', price: 11500, stock: 32, image: '' },
+      { id: 10, barcode: '8999999036812', name: 'Sabun Cuci Piring', cat: 'Kebutuhan Rumah', price: 14000, stock: 28, image: '' },
+      { id: 11, barcode: '8993053211021', name: 'Tisu Wajah 250s', cat: 'Kebutuhan Rumah', price: 16000, stock: 22, image: '' },
+      { id: 12, barcode: '8999999528416', name: 'Sabun Mandi Cair', cat: 'Perawatan', price: 22000, stock: 18, image: '' }
     ];
 
     let state = {
       products: loadJSON(STORAGE_KEYS.products, DEFAULT_PRODUCTS),
       transactions: loadJSON(STORAGE_KEYS.transactions, []),
       heldOrders: loadJSON(STORAGE_KEYS.held, []),
+      btConfig: loadJSON(STORAGE_KEYS.btConfig, {
+        name: '',
+        address: '',
+        id: '',
+        paperWidth: 32,
+        printMode: 'bt_first'
+      }),
+      storeMeta: loadJSON(STORAGE_KEYS.storeMeta, {
+        title: 'MINIMART POS',
+        address: 'Barcode, Gambar Menu & Print BT'
+      }),
       activeCat: 'Semua',
       cart: [],
       selectedCartIdx: null,
@@ -831,14 +960,27 @@
       orderCounter: 1,
       note: '',
       payCash: 100000,
-      reportPeriod: 'daily'
+      reportPeriod: 'daily',
+      draftProductImage: ''
     };
 
     state.orderCounter = state.transactions.length + 1;
 
     let scannerStream = null;
     let scannerTimer = null;
-    let scannerTarget = 'pos'; // 'pos' (output) | 'stock' (input)
+    let scannerTarget = 'pos';
+
+    // Active Web Bluetooth references
+    let btDevice = null;
+    let btServer = null;
+    let btCharacteristic = null;
+
+    const BLE_THERMAL_SERVICES = [
+      '000018f0-0000-1000-8000-00805f9b34fb',
+      '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+      'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+      '0000ff00-0000-1000-8000-00805f9b34fb'
+    ];
 
     function loadJSON(key, fallback) {
       try {
@@ -853,6 +995,25 @@
       localStorage.setItem(STORAGE_KEYS.products, JSON.stringify(state.products));
       localStorage.setItem(STORAGE_KEYS.transactions, JSON.stringify(state.transactions));
       localStorage.setItem(STORAGE_KEYS.held, JSON.stringify(state.heldOrders));
+      localStorage.setItem(STORAGE_KEYS.btConfig, JSON.stringify(state.btConfig));
+      localStorage.setItem(STORAGE_KEYS.storeMeta, JSON.stringify(state.storeMeta));
+    }
+
+    function applyStoreBranding() {
+      const title = (state.storeMeta.title || 'MINIMART POS').trim();
+      const sub = (state.storeMeta.address || '').trim();
+      document.title = title;
+      document.getElementById('topStoreName').textContent = title.toUpperCase();
+      if (sub) document.getElementById('topStoreSub').textContent = sub;
+
+      const btBtn = document.getElementById('tabBtBtn');
+      if (state.btConfig.name) {
+        btBtn.textContent = `🖨️ BT: ${state.btConfig.name.slice(0, 14)}`;
+        btBtn.classList.add('bt-ready');
+      } else {
+        btBtn.textContent = '🖨️ Printer BT';
+        btBtn.classList.remove('bt-ready');
+      }
     }
 
     function showToast(msg) {
@@ -860,7 +1021,7 @@
       el.textContent = msg;
       el.style.display = 'block';
       clearTimeout(el._t);
-      el._t = setTimeout(() => { el.style.display = 'none'; }, 2400);
+      el._t = setTimeout(() => { el.style.display = 'none'; }, 2600);
     }
 
     function formatRp(num, withDecimals = false) {
@@ -869,8 +1030,17 @@
       return withDecimals ? `Rp ${formatted},00` : `Rp ${formatted}`;
     }
 
-    function makeThumb(label) {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="84"><rect width="160" height="84" fill="#f1f5f9"/><text x="80" y="46" font-size="13" font-family="sans-serif" fill="#475569" text-anchor="middle">${label.slice(0, 14)}</text></svg>`;
+    function makeThumb(label, cat) {
+      const palettes = {
+        'Minuman': ['#dbeafe', '#1d4ed8'],
+        'Sembako': ['#fef3c7', '#b45309'],
+        'Snack': ['#fee2e2', '#b91c1c'],
+        'Kebutuhan Rumah': ['#dcfce7', '#15803d'],
+        'Perawatan': ['#f3e8ff', '#7e22ce']
+      };
+      const [bg, fg] = palettes[cat] || ['#f1f5f9', '#334155'];
+      const safeLabel = String(label || '').replace(/[<>&'"]/g, '').slice(0, 15);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="96"><rect width="180" height="96" fill="${bg}"/><circle cx="90" cy="34" r="15" fill="${fg}" opacity="0.16"/><text x="90" y="64" font-size="12" font-weight="bold" font-family="sans-serif" fill="${fg}" text-anchor="middle">${safeLabel}</text></svg>`;
       return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
     }
 
@@ -888,6 +1058,385 @@
       if (view === 'stock') renderStockTable();
       if (view === 'report') renderSalesReport();
       if (view === 'history') renderHistoryTable();
+    }
+
+    /* ================= PRODUCT IMAGE UPLOAD & COMPRESSION ================= */
+    function compressImageFile(file, maxSide = 480, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round((img.width || 240) * scale));
+            canvas.height = Math.max(1, Math.round((img.height || 240) * scale));
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = () => reject(new Error('Gagal memproses gambar produk'));
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => reject(new Error('Gagal membaca file gambar'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function setProductImagePreview(dataUrl) {
+      state.draftProductImage = dataUrl || '';
+      const img = document.getElementById('prodImgPreview');
+      if (state.draftProductImage) {
+        img.src = state.draftProductImage;
+        img.style.display = 'block';
+      } else {
+        img.src = '';
+        img.style.display = 'none';
+      }
+    }
+
+    async function handleProductImageFile(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const compressed = await compressImageFile(file);
+        setProductImagePreview(compressed);
+        showToast('Gambar menu siap disimpan.');
+      } catch (err) {
+        showToast(err.message || 'Gagal memuat gambar');
+      }
+    }
+
+    function clearProductImageDraft() {
+      document.getElementById('prodImageInput').value = '';
+      setProductImagePreview('');
+      showToast('Foto menu dihapus.');
+    }
+
+    function resetProductForm() {
+      document.getElementById('prodBarcodeInput').value = '';
+      document.getElementById('prodNameInput').value = '';
+      document.getElementById('prodPriceInput').value = '';
+      document.getElementById('prodStockInput').value = 10;
+      clearProductImageDraft();
+    }
+
+    function editProductInStockForm(prodId) {
+      const p = state.products.find(x => x.id === prodId);
+      if (!p) return;
+      document.getElementById('prodBarcodeInput').value = p.barcode || '';
+      document.getElementById('prodNameInput').value = p.name || '';
+      document.getElementById('prodCatInput').value = p.cat || 'Minuman';
+      document.getElementById('prodPriceInput').value = p.price || 0;
+      document.getElementById('prodStockInput').value = 0;
+      setProductImagePreview(p.image || '');
+      document.getElementById('stockView').scrollTo({ top: 0, behavior: 'smooth' });
+      showToast(`Edit "${p.name}" — pilih gambar baru atau ubah harga/stok lalu Simpan.`);
+    }
+
+    /* ================= BLUETOOTH THERMAL PRINTER (ESC/POS + PAIRING) ================= */
+    function getNativeBtBridge() {
+      if (window.BluetoothSerial) return window.BluetoothSerial;
+      if (window.bluetoothSerial) return window.bluetoothSerial;
+      if (window.Capacitor && window.Capacitor.Plugins) {
+        return window.Capacitor.Plugins.BluetoothSerial || window.Capacitor.Plugins.BluetoothPrinter || null;
+      }
+      return null;
+    }
+
+    function openBluetoothModal() {
+      document.getElementById('storeTitleInput').value = state.storeMeta.title || 'MINIMART POS';
+      document.getElementById('storeAddressInput').value = state.storeMeta.address || '';
+      document.getElementById('btPrinterNameInput').value = state.btConfig.name || '';
+      document.getElementById('btPrinterAddrInput').value = state.btConfig.address || '';
+      document.getElementById('btPaperWidthInput').value = String(state.btConfig.paperWidth || 32);
+      document.getElementById('btPrintModeInput').value = state.btConfig.printMode || 'bt_first';
+      refreshBtBanner();
+      document.getElementById('btSettingsModal').classList.add('open');
+    }
+
+    function refreshBtBanner() {
+      const banner = document.getElementById('btStatusBanner');
+      if (state.btConfig.name) {
+        const connectedNote = btCharacteristic ? ' • Sesi GATT Aktif' : ' • Siap Dihubungkan';
+        banner.className = 'bt-status-banner connected';
+        banner.innerHTML = `<strong>Printer Tersimpan:</strong> ${state.btConfig.name} (${state.btConfig.address || 'BLE/SPP'}) • Kertas ${state.btConfig.paperWidth} kolom${connectedNote}`;
+      } else {
+        banner.className = 'bt-status-banner';
+        banner.innerHTML = 'Status Printer: Belum terhubung. Klik <strong>Scan &amp; Pair Bluetooth</strong> atau isi nama/MAC printer di bawah.';
+      }
+    }
+
+    function saveBluetoothAndStoreSettings() {
+      state.storeMeta.title = document.getElementById('storeTitleInput').value.trim() || 'MINIMART POS';
+      state.storeMeta.address = document.getElementById('storeAddressInput').value.trim();
+      state.btConfig.name = document.getElementById('btPrinterNameInput').value.trim();
+      state.btConfig.address = document.getElementById('btPrinterAddrInput').value.trim();
+      state.btConfig.paperWidth = Number(document.getElementById('btPaperWidthInput').value) || 32;
+      state.btConfig.printMode = document.getElementById('btPrintModeInput').value || 'bt_first';
+      saveAll();
+      applyStoreBranding();
+      refreshBtBanner();
+      closeModal('btSettingsModal');
+      showToast('Pengaturan Printer Bluetooth & Nama Toko disimpan.');
+    }
+
+    async function scanAndPairBluetooth() {
+      const native = getNativeBtBridge();
+      const box = document.getElementById('btDiscoveredBox');
+
+      // 1. Native Android/Capacitor BluetoothSerial if installed
+      if (native && typeof native.list === 'function') {
+        showToast('Memindai perangkat Bluetooth tersimpan...');
+        native.list(
+          devices => {
+            if (!devices || !devices.length) {
+              box.textContent = 'Tidak ada perangkat paired ditemukan di pengaturan Bluetooth Android.';
+              return;
+            }
+            box.innerHTML = '<strong>Pilih perangkat paired:</strong> ' + devices.map((d, idx) =>
+              `<button type="button" class="btn-top" style="color:#111827;background:#e2e8f0;margin:2px;" onclick="selectNativeBtDevice('${(d.name||'Printer BT').replace(/'/g,'')}', '${(d.address||d.id||'').replace(/'/g,'')}')">${d.name || 'Printer'} (${d.address || d.id})</button>`
+            ).join(' ');
+          },
+          err => showToast('Gagal memindai Bluetooth: ' + err)
+        );
+        return;
+      }
+
+      // 2. Web Bluetooth API (Android Chrome / WebView)
+      if (!navigator.bluetooth || typeof navigator.bluetooth.requestDevice !== 'function') {
+        showToast('Web Bluetooth tidak didukung di browser ini. Isi Nama/MAC printer manual lalu Simpan.');
+        return;
+      }
+
+      try {
+        showToast('Membuka pemindai perangkat Bluetooth...');
+        const device = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: BLE_THERMAL_SERVICES
+        });
+        btDevice = device;
+        btCharacteristic = null;
+
+        if (device.gatt) {
+          showToast(`Menyambungkan ke ${device.name || 'Printer BT'}...`);
+          try {
+            btServer = await device.gatt.connect();
+            const services = await btServer.getPrimaryServices();
+            for (const svc of services) {
+              const chars = await svc.getCharacteristics();
+              for (const ch of chars) {
+                if (ch.properties.write || ch.properties.writeWithoutResponse) {
+                  btCharacteristic = ch;
+                  break;
+                }
+              }
+              if (btCharacteristic) break;
+            }
+          } catch (gattErr) {
+            console.warn('GATT connect note:', gattErr);
+          }
+        }
+
+        state.btConfig.name = device.name || 'Printer Bluetooth';
+        state.btConfig.id = device.id || '';
+        state.btConfig.address = device.id || state.btConfig.address || '';
+        document.getElementById('btPrinterNameInput').value = state.btConfig.name;
+        document.getElementById('btPrinterAddrInput').value = state.btConfig.address;
+        saveAll();
+        applyStoreBranding();
+        refreshBtBanner();
+        box.innerHTML = `Perangkat terdeteksi &amp; tersimpan: <strong>${state.btConfig.name}</strong>`;
+        showToast(`Pairing berhasil: ${state.btConfig.name}`);
+      } catch (err) {
+        if (err && err.name !== 'NotFoundError') {
+          showToast(err.message || 'Gagal pairing Bluetooth');
+        }
+      }
+    }
+
+    function selectNativeBtDevice(name, address) {
+      state.btConfig.name = name;
+      state.btConfig.address = address;
+      document.getElementById('btPrinterNameInput').value = name;
+      document.getElementById('btPrinterAddrInput').value = address;
+      saveAll();
+      applyStoreBranding();
+      refreshBtBanner();
+      showToast(`Printer dipilih: ${name}`);
+    }
+
+    function encodeAsciiBytes(text) {
+      const clean = String(text || '')
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .replace(/[^ -~
+]/g, ' ');
+      const arr = new Uint8Array(clean.length);
+      for (let i = 0; i < clean.length; i++) arr[i] = clean.charCodeAt(i) & 0xFF;
+      return arr;
+    }
+
+    function padLR(left, right, width) {
+      const l = String(left || '');
+      const r = String(right || '');
+      if (l.length + r.length + 1 <= width) {
+        return l + ' '.repeat(width - l.length - r.length) + r;
+      }
+      return l.slice(0, Math.max(1, width - r.length - 1)) + ' ' + r;
+    }
+
+    function buildEscPosReceipt(tx) {
+      const w = Number(state.btConfig.paperWidth) === 48 ? 48 : 32;
+      const hr = '-'.repeat(w);
+      const eq = '='.repeat(w);
+      const storeName = (state.storeMeta.title || 'MINIMART POS').toUpperCase();
+      const storeSub = state.storeMeta.address || '';
+
+      const parts = [
+        new Uint8Array([0x1B, 0x40]), // ESC @ reset
+        new Uint8Array([0x1B, 0x61, 0x01, 0x1B, 0x45, 0x01]), // center + bold
+        encodeAsciiBytes(storeName.slice(0, w) + '
+'),
+        new Uint8Array([0x1B, 0x45, 0x00]),
+        storeSub ? encodeAsciiBytes(storeSub.slice(0, w) + '
+') : new Uint8Array([]),
+        encodeAsciiBytes(eq + '
+'),
+        new Uint8Array([0x1B, 0x61, 0x00]), // left
+        encodeAsciiBytes(`Struk : ${tx.code}
+`),
+        encodeAsciiBytes(`Waktu : ${tx.time}
+`),
+        encodeAsciiBytes(`Kasir : ${tx.cashier}
+`),
+        encodeAsciiBytes(`Pelg  : ${tx.customer}
+`),
+        encodeAsciiBytes(hr + '
+')
+      ];
+
+      (tx.items || []).forEach(item => {
+        const lineTotal = (item.price || 0) * (item.qty || 1);
+        parts.push(encodeAsciiBytes(`${item.name}
+`));
+        parts.push(encodeAsciiBytes(padLR(`  ${item.qty} x ${Number(item.price).toLocaleString('id-ID')}`, Number(lineTotal).toLocaleString('id-ID'), w) + '
+'));
+      });
+
+      parts.push(encodeAsciiBytes(hr + '
+'));
+      parts.push(encodeAsciiBytes(padLR('Subtotal', formatRp(tx.subtotal), w) + '
+'));
+      if (tx.discVal > 0) parts.push(encodeAsciiBytes(padLR('Diskon', '-' + formatRp(tx.discVal), w) + '
+'));
+      if (tx.promoVal > 0) parts.push(encodeAsciiBytes(padLR('Promo', '-' + formatRp(tx.promoVal), w) + '
+'));
+      parts.push(new Uint8Array([0x1B, 0x45, 0x01]));
+      parts.push(encodeAsciiBytes(padLR('TOTAL', formatRp(tx.grandTotal), w) + '
+'));
+      parts.push(new Uint8Array([0x1B, 0x45, 0x00]));
+      parts.push(encodeAsciiBytes(padLR('Bayar', formatRp(tx.paid), w) + '
+'));
+      parts.push(encodeAsciiBytes(padLR('Kembali', formatRp(tx.change), w) + '
+'));
+      if (tx.note) parts.push(encodeAsciiBytes(`Catatan: ${tx.note}
+`));
+      parts.push(encodeAsciiBytes(eq + '
+'));
+      parts.push(new Uint8Array([0x1B, 0x61, 0x01]));
+      parts.push(encodeAsciiBytes('Terima Kasih!
+'));
+      parts.push(new Uint8Array([0x1B, 0x61, 0x00, 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00]));
+
+      const totalLen = parts.reduce((s, a) => s + a.length, 0);
+      const out = new Uint8Array(totalLen);
+      let off = 0;
+      for (const p of parts) { out.set(p, off); off += p.length; }
+      return out;
+    }
+
+    async function sendBytesToBluetooth(bytes) {
+      const native = getNativeBtBridge();
+      if (native && typeof native.write === 'function') {
+        if (typeof native.connect === 'function' && state.btConfig.address) {
+          await new Promise((res, rej) => native.connect(state.btConfig.address, () => res(true), err => rej(new Error(err || 'Gagal konek BT'))));
+        }
+        await new Promise((res, rej) => native.write(bytes, () => res(true), err => rej(new Error(err || 'Gagal tulis BT'))));
+        return true;
+      }
+
+      if (!btCharacteristic && btDevice && btDevice.gatt) {
+        btServer = await btDevice.gatt.connect();
+        const services = await btServer.getPrimaryServices();
+        for (const svc of services) {
+          const chars = await svc.getCharacteristics();
+          for (const ch of chars) {
+            if (ch.properties.write || ch.properties.writeWithoutResponse) {
+              btCharacteristic = ch;
+              break;
+            }
+          }
+          if (btCharacteristic) break;
+        }
+      }
+
+      if (!btCharacteristic) {
+        throw new Error('Printer Bluetooth belum aktif terhubung.');
+      }
+
+      const chunk = 140;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        const slice = bytes.slice(i, i + chunk);
+        if (btCharacteristic.properties.writeWithoutResponse && typeof btCharacteristic.writeValueWithoutResponse === 'function') {
+          await btCharacteristic.writeValueWithoutResponse(slice);
+        } else {
+          await btCharacteristic.writeValue(slice);
+        }
+        await new Promise(r => setTimeout(r, 25));
+      }
+      return true;
+    }
+
+    async function printTransactionReceipt(tx) {
+      renderReceipt(tx);
+      const mode = state.btConfig.printMode || 'bt_first';
+      if (mode === 'dialog') {
+        window.print();
+        return;
+      }
+      try {
+        const bytes = buildEscPosReceipt(tx);
+        await sendBytesToBluetooth(bytes);
+        showToast(`Struk ${tx.code} dicetak ke ${state.btConfig.name || 'Printer BT'}`);
+      } catch (err) {
+        if (mode === 'bt_only') {
+          showToast((err && err.message) || 'Printer Bluetooth belum terhubung. Buka menu Printer BT.');
+        } else {
+          showToast('BT belum aktif, membuka dialog cetak...');
+          window.print();
+        }
+      }
+    }
+
+    async function testPrintBluetooth() {
+      const dummyTx = {
+        code: '#TEST-001',
+        time: new Date().toLocaleString('id-ID'),
+        cashier: 'Kasir Utama',
+        customer: 'Uji Coba Printer',
+        items: [
+          { name: 'Aqua Botol 600ml', qty: 2, price: 4000 },
+          { name: 'Indomie Goreng', qty: 3, price: 3500 }
+        ],
+        subtotal: 18500,
+        discVal: 0,
+        promoVal: 0,
+        grandTotal: 18500,
+        paid: 20000,
+        change: 1500,
+        note: 'Test Print Bluetooth OK'
+      };
+      await printTransactionReceipt(dummyTx);
     }
 
     /* ================= BARCODE SCANNER (INPUT & OUTPUT) ================= */
@@ -994,11 +1543,13 @@
         document.getElementById('prodCatInput').value = existing.cat;
         document.getElementById('prodPriceInput').value = existing.price;
         document.getElementById('prodStockInput').value = 1;
+        setProductImagePreview(existing.image || '');
         showToast(`Produk ditemukan (${existing.name}). Klik Simpan untuk tambah stok.`);
       } else {
         document.getElementById('prodNameInput').value = '';
+        setProductImagePreview('');
         document.getElementById('prodNameInput').focus();
-        showToast(`Barcode baru (${code}). Lengkapi nama & harga.`);
+        showToast(`Barcode baru (${code}). Lengkapi nama, harga & gambar.`);
       }
     }
 
@@ -1030,15 +1581,25 @@
         return matchCat && matchQ;
       });
 
-      grid.innerHTML = filtered.map(p => `
-        <div class="prod-card" onclick="addToCart(${p.id})">
-          <img class="prod-thumb" src="${makeThumb(p.name)}" alt="${p.name}" />
-          <div class="prod-name">${p.name}</div>
-          <div class="prod-code">${p.barcode || '-'}</div>
-          <div class="prod-price">${formatRp(p.price)}</div>
-          <div class="prod-stock">Stok: ${p.stock}</div>
-        </div>
-      `).join('');
+      grid.innerHTML = filtered.map(p => {
+        const imgSrc = p.image || makeThumb(p.name, p.cat);
+        return `
+          <div class="prod-card" onclick="addToCart(${p.id})">
+            <div>
+              <div class="prod-thumb-wrap">
+                <img class="prod-thumb" src="${imgSrc}" alt="${p.name}" />
+                <span class="prod-cat-tag">${p.cat || 'Item'}</span>
+              </div>
+              <div class="prod-name">${p.name}</div>
+              <div class="prod-code">${p.barcode || '-'}</div>
+            </div>
+            <div>
+              <div class="prod-price">${formatRp(p.price)}</div>
+              <div class="prod-stock">Stok: ${p.stock}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     function addToCart(prodId) {
@@ -1296,7 +1857,7 @@
       alert('Sinyal buka laci kasir (Cashbox) dikirim.');
     }
 
-    function completeTransaction() {
+    async function completeTransaction() {
       if (!state.cart.length) {
         alert('Keranjang masih kosong.');
         return;
@@ -1307,7 +1868,6 @@
         return;
       }
 
-      // Kurangi stok barang (Output)
       state.cart.forEach(item => {
         const prod = state.products.find(p => p.id === item.id);
         if (prod) prod.stock = Math.max(0, prod.stock - item.qty);
@@ -1327,7 +1887,8 @@
         promoVal,
         grandTotal,
         paid: state.payCash,
-        change: state.payCash - grandTotal
+        change: state.payCash - grandTotal,
+        note: state.note || ''
       };
 
       state.transactions.unshift(tx);
@@ -1342,14 +1903,16 @@
       closeModal('paymentModal');
       renderProducts();
       renderCart();
-      renderReceipt(tx);
-      window.print();
+      await printTransactionReceipt(tx);
     }
 
     function renderReceipt(tx) {
+      const storeName = (state.storeMeta.title || 'MINIMART POS').toUpperCase();
+      const storeAddr = state.storeMeta.address || '';
       document.getElementById('receiptPrint').innerHTML = `
         <div style="text-align:center;">
-          <strong>MINIMARKET MINI</strong><br/>
+          <strong>${storeName}</strong><br/>
+          ${storeAddr ? `${storeAddr}<br/>` : ''}
           Struk: ${tx.code}<br/>
           ${tx.time}<br/>
           Kasir: ${tx.cashier} | Pelanggan: ${tx.customer}
@@ -1363,16 +1926,16 @@
         <div><strong>TOTAL: ${formatRp(tx.grandTotal)}</strong></div>
         <div>Bayar: ${formatRp(tx.paid)}</div>
         <div>Kembali: ${formatRp(tx.change)}</div>
+        ${tx.note ? `<div>Catatan: ${tx.note}</div>` : ''}
       `;
     }
 
-    function reprintLastReceipt() {
+    async function reprintLastReceipt() {
       if (!state.transactions.length) {
         alert('Belum ada transaksi tersimpan.');
         return;
       }
-      renderReceipt(state.transactions[0]);
-      window.print();
+      await printTransactionReceipt(state.transactions[0]);
     }
 
     function closeModal(id) {
@@ -1387,6 +1950,7 @@
       const cat = document.getElementById('prodCatInput').value;
       const price = Math.max(100, Number(document.getElementById('prodPriceInput').value) || 0);
       const stockAdd = Math.max(0, Number(document.getElementById('prodStockInput').value) || 0);
+      const imgData = state.draftProductImage || '';
 
       const existing = barcode
         ? state.products.find(p => p.barcode === barcode)
@@ -1398,7 +1962,8 @@
         existing.price = price;
         existing.stock += stockAdd;
         if (barcode) existing.barcode = barcode;
-        showToast(`Stok ${existing.name} bertambah +${stockAdd} (Total: ${existing.stock})`);
+        if (imgData) existing.image = imgData;
+        showToast(`Produk "${existing.name}" diperbarui (Stok: ${existing.stock}).`);
       } else {
         const nextId = state.products.reduce((m, p) => Math.max(m, p.id), 0) + 1;
         state.products.push({
@@ -1407,14 +1972,14 @@
           name,
           cat,
           price,
-          stock: stockAdd
+          stock: stockAdd,
+          image: imgData
         });
         showToast(`Barang baru "${name}" berhasil ditambahkan.`);
       }
 
       saveAll();
-      e.target.reset();
-      document.getElementById('prodStockInput').value = 10;
+      resetProductForm();
       renderStockTable();
       renderProducts();
     }
@@ -1427,18 +1992,23 @@
     }
 
     function renderStockTable() {
-      document.getElementById('stockTableBody').innerHTML = state.products.map(p => `
-        <tr>
-          <td style="font-family:monospace;">${p.barcode || '-'}</td>
-          <td>${p.name}</td>
-          <td>${p.cat}</td>
-          <td>${formatRp(p.price)}</td>
-          <td><strong>${p.stock}</strong></td>
-          <td>
-            <button class="qty-btn" style="width:auto; padding:0 8px;" onclick="adjustStock(${p.id}, 5)">+5</button>
-          </td>
-        </tr>
-      `).join('');
+      document.getElementById('stockTableBody').innerHTML = state.products.map(p => {
+        const thumb = p.image || makeThumb(p.name, p.cat);
+        return `
+          <tr>
+            <td><img src="${thumb}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:6px;border:1px solid #e2e8f0;" /></td>
+            <td style="font-family:monospace;">${p.barcode || '-'}</td>
+            <td><strong>${p.name}</strong></td>
+            <td>${p.cat}</td>
+            <td>${formatRp(p.price)}</td>
+            <td><strong>${p.stock}</strong></td>
+            <td style="display:flex;gap:4px;flex-wrap:wrap;">
+              <button class="qty-btn" style="width:auto; padding:0 8px;" onclick="editProductInStockForm(${p.id})">Edit / Foto</button>
+              <button class="qty-btn" style="width:auto; padding:0 8px;" onclick="adjustStock(${p.id}, 5)">+5</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     function adjustStock(id, delta) {
@@ -1556,7 +2126,8 @@
         tx.promoVal,
         tx.grandTotal
       ]);
-      const csv = [header.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const csv = [header.join(','), ...rows.map(r => r.join(','))].join('
+');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1573,12 +2144,13 @@
           <td>${tx.time}</td>
           <td>${tx.customer}</td>
           <td><strong>${formatRp(tx.grandTotal)}</strong></td>
-          <td><button class="btn-top" style="color:#111827;" onclick="renderReceipt(state.transactions[${idx}]); window.print();">Cetak</button></td>
+          <td><button class="btn-top" style="color:#111827;" onclick="printTransactionReceipt(state.transactions[${idx}])">🖨️ Cetak BT</button></td>
         </tr>
       `).join('');
     }
 
     // Init
+    applyStoreBranding();
     renderCategories();
     renderProducts();
     renderMainNumpad();
